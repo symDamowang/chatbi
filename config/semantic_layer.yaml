@@ -1,0 +1,77 @@
+version: 1
+database: chatbi_demo
+
+allowed_tables:
+  - dim_city
+  - dim_community
+  - dim_product
+  - dws_user_monthly
+  - dws_complaint_daily
+  - dws_network_quality_daily
+  - ads_city_operation_daily
+
+business_terms:
+  地市: city_name
+  城市: city_name
+  小区: community_name
+  产品: product_name
+  上周: "2026-06-01 至 2026-06-07"
+  本月: "2026-06-01 至 2026-06-30"
+  最近一个月: "2026-06-01 至 2026-06-30"
+
+metrics:
+  complaint_count:
+    name: 投诉量
+    synonyms: [投诉数, 投诉工单数, 有效投诉量]
+    description: 有效投诉工单数量，默认使用 valid_complaint_cnt 汇总。
+    table: dws_complaint_daily
+    expression: SUM(valid_complaint_cnt)
+    time_field: stat_date
+    dimensions: [city_name, community_name, product_name, complaint_type]
+
+  churn_rate:
+    name: 流失率
+    synonyms: [宽带流失率, 用户流失率]
+    description: 流失用户数 / 在网用户数。
+    table: dws_user_monthly
+    expression: SUM(churn_user_cnt) / NULLIF(SUM(active_user_cnt), 0)
+    time_field: stat_month
+    dimensions: [city_name, product_name]
+
+  poor_quality_rate:
+    name: 网络质差率
+    synonyms: [质差率, 网络质量差, 质差用户占比]
+    description: 质差用户数 / 总用户数。
+    table: dws_network_quality_daily
+    expression: SUM(poor_quality_user_cnt) / NULLIF(SUM(total_user_cnt), 0)
+    time_field: stat_date
+    dimensions: [city_name, community_name, product_name]
+
+  broadband_revenue:
+    name: 宽带收入
+    synonyms: [宽带业务收入, 收入, 营收]
+    description: 宽带业务收入金额。
+    table: dws_user_monthly
+    expression: SUM(revenue_amount)
+    time_field: stat_month
+    dimensions: [city_name, product_name]
+
+dimensions:
+  city_name:
+    name: 地市
+    tables: [dim_city, dim_community, dws_user_monthly, dws_complaint_daily, dws_network_quality_daily, ads_city_operation_daily]
+  community_name:
+    name: 小区
+    tables: [dim_community, dws_complaint_daily, dws_network_quality_daily]
+  product_name:
+    name: 产品
+    tables: [dim_product, dws_user_monthly, dws_complaint_daily, dws_network_quality_daily]
+  complaint_type:
+    name: 投诉类型
+    tables: [dws_complaint_daily]
+  stat_date:
+    name: 日期
+    tables: [dws_complaint_daily, dws_network_quality_daily, ads_city_operation_daily]
+  stat_month:
+    name: 月份
+    tables: [dws_user_monthly]
